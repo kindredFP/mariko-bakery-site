@@ -1425,15 +1425,21 @@
 
   <script>
     (function () {
-      // EDIT THIS LIST EACH WEEK: one line per pickup slot, date as YYYY-MM-DD.
-      // Slots less than MIN_NOTICE_DAYS away are hidden automatically, and past slots drop off.
-      // SAMPLE SLOTS: replace with Mariko's real slots.
+      // RECURRING WEEKLY PATTERN — edit this once, not every week.
+      // weekday: 0 = Sunday, 6 = Saturday. Add / remove / change a line to change the usual pattern.
+      // The site auto-generates the next LOOKAHEAD_DAYS from this pattern, starting 3 days out.
+      // To skip a week Mariko is away, add that date (YYYY-MM-DD) to BLACKOUT_DATES — no other change needed.
       var PICKUP_LOCATION = 'Winston Churchill & Battleford Rd, Mississauga';
       var MIN_NOTICE_DAYS = 3;
-      var pickupSlots = [
-        { date: '2026-12-05', time: '10:00 AM\u201312:00 PM' },
-        { date: '2026-12-05', time: '1:00\u20133:00 PM' },
-        { date: '2026-12-06', time: '11:00 AM\u20131:00 PM' }
+      var LOOKAHEAD_DAYS = 21;
+      var WEEKLY_PATTERN = [
+        { weekday: 6, time: '10:00 AM\u201312:00 PM' },
+        { weekday: 6, time: '1:00\u20133:00 PM' },
+        { weekday: 0, time: '11:00 AM\u20131:00 PM' }
+      ];
+      var BLACKOUT_DATES = [
+        // '2026-12-12',
+        // '2026-12-13'
       ];
 
       var form = document.getElementById('place-order');
@@ -1456,6 +1462,25 @@
       var earliest = new Date();
       earliest.setHours(0, 0, 0, 0);
       earliest.setDate(earliest.getDate() + MIN_NOTICE_DAYS);
+
+      function toISODate(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      // Generate slots from the weekly pattern for the next LOOKAHEAD_DAYS,
+      // starting at the 3-day notice date. Past / too-soon dates never appear,
+      // blackout dates are skipped, and slots stay in pattern order per day.
+      var pickupSlots = [];
+      for (var i = 0; i < LOOKAHEAD_DAYS; i++) {
+        var day = new Date(earliest);
+        day.setDate(earliest.getDate() + i);
+        if (BLACKOUT_DATES.indexOf(toISODate(day)) !== -1) continue;
+        WEEKLY_PATTERN.forEach(function (rule) {
+          if (day.getDay() === rule.weekday) {
+            pickupSlots.push({ date: toISODate(day), time: rule.time });
+          }
+        });
+      }
 
       var openSlots = pickupSlots
         .filter(function (slot) { return parseDate(slot.date) >= earliest; })
